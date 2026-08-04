@@ -748,40 +748,56 @@
         }
 
         /* --- Cloudinary и Отправка --- */
-        async function uploadToCloudinary(file) {
-            const formData = new FormData();
-            formData.append('file', file);
-            formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+    async function uploadToCloudinary(file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
 
-            const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`, {
-                method: 'POST',
-                body: formData
-            });
+    const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`, {
+        method: 'POST',
+        body: formData
+    });
 
-            if (!response.ok) throw new Error('Ошибка загрузки файла');
-            const data = await response.json();
-            return data.secure_url;
-        }
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error?.message || `Ошибка Cloudinary (Статус: ${response.status})`);
+    }
+    const data = await response.json();
+    return data.secure_url;
+}
 
-        async function handleFileUpload(event) {
-            const file = event.target.files[0];
-            if (!file) return;
+async function uploadDriveFile(event) {
+    const file = event.target.files[0];
+    if (!file) return;
 
-            const sendBtn = document.getElementById('send-btn');
-            sendBtn.disabled = true;
-            sendBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    if (!currentUser || !currentUser.phone) {
+        alert('Ошибка: Пользователь не авторизован!');
+        return;
+    }
 
-            try {
-                const fileUrl = await uploadToCloudinary(file);
-                await sendMessage(fileUrl, file.name, file.type);
-            } catch (err) {
-                alert('Ошибка загрузки файла');
-            } finally {
-                sendBtn.disabled = false;
-                sendBtn.innerHTML = '<i class="fas fa-paper-plane"></i>';
-                event.target.value = '';
-            }
-        }
+    // Показываем индикатор загрузки
+    const usedText = document.getElementById('drive-used-text');
+    if (usedText) usedText.innerText = 'Загрузка файла... Пожалуйста, подождите.';
+
+    try {
+        const fileUrl = await uploadToCloudinary(file);
+        
+        const fileRef = db.ref(`superdrive/${currentUser.phone}`).push();
+        await fileRef.set({
+            name: file.name,
+            size: file.size,
+            url: fileUrl,
+            timestamp: Date.now()
+        });
+        
+        alert('Файл успешно загружен на SuperDrive!');
+    } catch (err) {
+        console.error("SuperDrive Error:", err);
+        alert('Не удалось загрузить файл:\n' + err.message);
+    } finally {
+        event.target.value = '';
+    }
+}
 
         async function sendSticker(stickerEmoji) {
             document.getElementById('stickers-panel').classList.add('hidden');
