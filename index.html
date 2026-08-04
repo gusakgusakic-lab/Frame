@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Framework</title>
+    <title>Framework PC 1.0</title>
     
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -26,12 +26,16 @@
         .msg-bubble { max-width: 75%; padding: 8px 12px; border-radius: 12px; word-wrap: break-word; position: relative;}
         .msg-mine { background-color: #2b2b36; border-bottom-right-radius: 2px; margin-left: auto; }
         .msg-theirs { background-color: #3f3f4e; border-bottom-left-radius: 2px; margin-right: auto;}
+        
+        .verified-badge { color: #fca311; margin-left: 4px; display: inline-block; }
+        .sticker-msg { font-size: 4rem; line-height: 1; background: transparent !important; border: none !important; }
     </style>
 </head>
 <body class="h-screen flex overflow-hidden">
 
+    <!-- Экран Авторизации / Регистрации -->
     <div id="auth-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-darker">
-        <div class="bg-dark p-8 rounded-xl shadow-2xl w-full max-w-md border border-gray-700">
+        <div class="bg-dark p-8 rounded-xl shadow-2xl w-full max-w-md border border-gray-700 max-h-[90vh] overflow-y-auto">
             
             <div class="text-center mb-6">
                 <div class="text-5xl mb-2">💬</div>
@@ -53,10 +57,15 @@
                     <input type="text" id="nickname-input" placeholder="Твой ник" class="w-full bg-gray-800 text-white p-3 rounded outline-none focus:ring-2 focus:ring-yellow-500">
                 </div>
 
+                <div id="verify-block" class="hidden">
+                    <label class="block text-sm text-gray-400 mb-1">Проверка: Последние 4 цифры Вашего номера</label>
+                    <input type="text" id="verify-input" maxlength="4" placeholder="4567" class="w-full bg-gray-800 text-white p-3 rounded outline-none focus:ring-2 focus:ring-yellow-500 text-center text-lg tracking-widest">
+                </div>
+
                 <div id="emoji-block" class="hidden">
                     <label class="block text-sm text-gray-400 mb-1">Выбери свой аватар</label>
                     <div id="emoji-picker" class="flex flex-wrap gap-2 h-32 overflow-y-auto bg-gray-800 p-2 rounded">
-                        </div>
+                    </div>
                 </div>
 
                 <div class="relative">
@@ -78,46 +87,76 @@
         </div>
     </div>
 
+    <!-- Главный экран -->
     <div id="main-screen" class="hidden w-full h-full flex">
         
+        <!-- Левая панель -->
         <div class="w-1/3 max-w-sm bg-dark border-r border-gray-700 flex flex-col">
             <div class="p-4 border-b border-gray-700 flex justify-between items-center bg-darker">
-                <div class="flex items-center gap-3">
-                    <div id="my-avatar" class="text-3xl bg-gray-800 rounded-full w-12 h-12 flex items-center justify-center">👤</div>
-                    <div>
-                        <div id="my-nickname" class="font-bold">Загрузка...</div>
+                <div class="flex items-center gap-3 overflow-hidden">
+                    <div id="my-avatar" class="text-3xl bg-gray-800 rounded-full w-12 h-12 flex items-center justify-center flex-shrink-0">👤</div>
+                    <div class="truncate">
+                        <div class="flex items-center font-bold">
+                            <span id="my-nickname" class="truncate">Загрузка...</span>
+                            <span id="my-badge"></span>
+                        </div>
                         <div id="my-phone" class="text-xs text-gray-400"></div>
                     </div>
                 </div>
-                <button onclick="logout()" class="text-red-400 hover:text-red-300 transition" title="Выйти"><i class="fas fa-sign-out-alt"></i></button>
+                <div class="flex items-center gap-2">
+                    <button onclick="showModal('settings-modal')" class="text-gray-400 hover:text-white transition p-2" title="Настройки"><i class="fas fa-cog"></i></button>
+                    <button onclick="logout()" class="text-red-400 hover:text-red-300 transition p-2" title="Выйти"><i class="fas fa-sign-out-alt"></i></button>
+                </div>
             </div>
 
-            <div class="p-3 flex gap-2">
+            <div class="p-3 flex gap-2 border-b border-gray-700">
                 <button onclick="showModal('new-chat-modal')" class="flex-1 bg-gray-700 hover:bg-gray-600 p-2 rounded text-sm transition"><i class="fas fa-user mr-1"></i> Чат</button>
                 <button onclick="showGroupModal()" class="flex-1 bg-gray-700 hover:bg-gray-600 p-2 rounded text-sm transition"><i class="fas fa-users mr-1"></i> Группа</button>
+                <button onclick="openSuperDriveView()" class="flex-1 bg-yellow-600 hover:bg-yellow-500 text-gray-900 font-bold p-2 rounded text-sm transition" title="Облачное хранилище"><i class="fas fa-hdd mr-1"></i> Drive</button>
             </div>
 
             <div id="chats-list" class="flex-1 overflow-y-auto p-2 space-y-1">
-                </div>
+            </div>
         </div>
 
+        <!-- Правая панель (Чат / SuperDrive) -->
         <div class="flex-1 flex flex-col bg-darker relative">
+            
+            <!-- Шапка чата -->
             <div id="chat-header" class="h-16 border-b border-gray-700 flex items-center p-4 bg-dark hidden">
                 <div id="current-chat-avatar" class="text-2xl mr-3 bg-gray-800 rounded-full w-10 h-10 flex items-center justify-center">💬</div>
                 <div>
-                    <div id="current-chat-name" class="font-bold">Название чата</div>
+                    <div class="flex items-center font-bold">
+                        <span id="current-chat-name">Название чата</span>
+                        <span id="current-chat-badge"></span>
+                    </div>
                     <div id="current-chat-info" class="text-xs text-gray-400">Участники...</div>
                 </div>
             </div>
 
+            <!-- Область сообщений / Контента -->
             <div id="messages-area" class="flex-1 overflow-y-auto p-4 space-y-3 flex flex-col">
-                <div class="h-full flex items-center justify-center text-gray-500">Выберите чат слева, чтобы начать общение</div>
+                <div class="h-full flex items-center justify-center text-gray-500">Выберите чат слева или откройте SuperDrive, чтобы начать</div>
             </div>
 
+            <!-- Всплывающая панель стикеров -->
+            <div id="stickers-panel" class="hidden absolute bottom-20 left-4 bg-dark border border-gray-700 rounded-xl p-3 shadow-2xl z-20 w-72">
+                <div class="text-xs text-gray-400 mb-2 font-bold">Стикеры</div>
+                <div id="stickers-grid" class="grid grid-cols-4 gap-2 h-40 overflow-y-auto"></div>
+            </div>
+
+            <!-- Поле ввода -->
             <div id="input-area" class="p-4 bg-dark border-t border-gray-700 hidden">
-                <div class="flex gap-2">
+                <input type="file" id="file-input" class="hidden" onchange="handleFileUpload(event)">
+                <div class="flex gap-2 items-center">
+                    <button onclick="toggleStickersPanel()" class="bg-gray-800 hover:bg-gray-700 text-yellow-400 w-12 h-12 rounded-full flex items-center justify-center text-lg transition shadow-lg flex-shrink-0" title="Стикеры">
+                        <i class="fas fa-smile"></i>
+                    </button>
+                    <button onclick="document.getElementById('file-input').click()" class="bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white w-12 h-12 rounded-full flex items-center justify-center text-lg transition shadow-lg flex-shrink-0" title="Прикрепить файл">
+                        <i class="fas fa-paperclip"></i>
+                    </button>
                     <input type="text" id="message-input" placeholder="Написать сообщение..." class="flex-1 bg-gray-800 text-white p-3 rounded-full outline-none focus:ring-1 focus:ring-yellow-500" onkeypress="if(event.key === 'Enter') sendMessage()">
-                    <button id="send-btn" onclick="sendMessage()" class="accent w-12 h-12 rounded-full text-gray-900 flex items-center justify-center text-lg hover:scale-105 transition shadow-lg">
+                    <button id="send-btn" onclick="sendMessage()" class="accent w-12 h-12 rounded-full text-gray-900 flex items-center justify-center text-lg hover:scale-105 transition shadow-lg flex-shrink-0">
                         <i class="fas fa-paper-plane"></i>
                     </button>
                 </div>
@@ -125,6 +164,7 @@
         </div>
     </div>
 
+    <!-- Модальное окно: Новый чат -->
     <div id="new-chat-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-70">
         <div class="bg-dark p-6 rounded-xl shadow-lg w-96 border border-gray-700">
             <h3 class="text-lg font-bold mb-4">Начать новый чат</h3>
@@ -137,6 +177,7 @@
         </div>
     </div>
 
+    <!-- Модальное окно: Новая группа -->
     <div id="new-group-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-70">
         <div class="bg-dark p-6 rounded-xl shadow-lg w-full max-w-md border border-gray-700 flex flex-col h-[85%]">
             <h3 class="text-lg font-bold mb-4">Создать группу</h3>
@@ -146,17 +187,49 @@
             <div class="mb-4 flex-shrink-0">
                 <label class="block text-sm text-gray-400 mb-1">Выберите иконку группы</label>
                 <div id="group-emoji-picker" class="flex flex-wrap gap-2 h-24 overflow-y-auto bg-gray-800 p-2 rounded">
-                    </div>
+                </div>
             </div>
 
             <div class="text-sm text-gray-400 mb-2">Выберите участников: <span id="group-count">0</span>/19</div>
             
             <div id="group-users-list" class="flex-1 overflow-y-auto space-y-2 mb-4 pr-2">
-                </div>
+            </div>
 
             <div class="flex justify-end gap-2 flex-shrink-0">
                 <button onclick="hideModal('new-group-modal')" class="px-4 py-2 text-gray-400 hover:text-white transition">Отмена</button>
                 <button onclick="createGroupChat()" class="px-4 py-2 accent text-gray-900 rounded font-bold transition">Создать</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно: Настройки -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-70">
+        <div class="bg-dark p-6 rounded-xl shadow-lg w-full max-w-md border border-gray-700 flex flex-col max-h-[85vh]">
+            <h3 class="text-xl font-bold mb-4 text-white flex items-center gap-2"><i class="fas fa-cog text-yellow-500"></i> Настройки</h3>
+            
+            <div class="flex-1 overflow-y-auto space-y-4 pr-1">
+                <div class="bg-gray-800 p-4 rounded-lg flex items-center justify-between">
+                    <div>
+                        <div class="font-bold">Уведомления в браузере</div>
+                        <div class="text-xs text-gray-400">Всплывающие окна при новых сообщениях</div>
+                    </div>
+                    <button onclick="requestNotificationPermission()" class="accent text-gray-900 font-bold px-3 py-1.5 rounded text-sm hover:scale-105 transition">Включить</button>
+                </div>
+
+                <!-- Управление аккаунтом / Админ-панель -->
+                <div class="bg-gray-800 p-4 rounded-lg">
+                    <div class="font-bold mb-2 flex items-center justify-between">
+                        <span>База пользователей (Админ)</span>
+                        <i class="fas fa-user-shield text-yellow-500"></i>
+                    </div>
+                    <div id="admin-users-list" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-4 pt-4 border-t border-gray-700 flex justify-between items-center text-xs text-gray-400">
+                <div>Версия мессенджера: <span class="text-yellow-400 font-bold">pc1.0</span></div>
+                <button onclick="hideModal('settings-modal')" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded font-bold transition">Закрыть</button>
             </div>
         </div>
     </div>
@@ -180,18 +253,28 @@
         }
         const db = firebase.database();
 
+        // Cloudinary Конфигурация
+        const CLOUDINARY_CLOUD_NAME = 'framework-5a0bf';
+        const CLOUDINARY_UPLOAD_PRESET = 'dgrg5wra6'; 
+
         let isLoginMode = true;
         let currentUser = null;
         let currentChatId = null;
+        let isSuperDriveMode = false;
         let usersCache = {}; 
         let messagesListener = null;
 
         const emojis = ['😀','😃','🤣','😇','🥰','🤑','🤔','🤐','🥶','🥵','🥸','🤮','🥳','😈','🤖','💩','🤡','😺','🖕','✌️','👀','🍊','🍉','🍎','🥝','🍍','🍌','🍓','🍒','🍑','🍟','🍕','🍔','🌍','🧭','🏠','✨','🎉','🎁','☢️','☯️','♈','♎','🔆','🔱','♀️','♂️','⚕️','♾️','✔️','🔰','♻️','🇩🇪','🇲🇬','🇵🇱','🇷🇴','🇸🇪','🇹🇳','🇽🇰','🇸🇩','🇲🇰','🇱🇹','🇬🇪','🇦🇪', '👥', '💬', '🔥', '🏆', '🎮'];
+        const stickersList = ['🔥', '⚡', '🎮', '🚀', '👑', '💎', '🎨', '🌟', '👾', '🎉', '🗿', '🐱', '🕶️', '🍿', '❤️', '👍'];
+        
         let selectedEmoji = '😀';
         let selectedGroupEmoji = '👥';
 
+        const VERIFIED_BADGE_HTML = `<i class="fas fa-check-circle verified-badge" title="Официальный аккаунт"></i>`;
+
         window.onload = () => {
             renderEmojis();
+            renderStickers();
             checkSession();
         };
 
@@ -223,6 +306,7 @@
             document.getElementById('auth-toggle-text').innerText = isLoginMode ? 'Нет аккаунта? Зарегистрироваться' : 'Уже есть аккаунт? Войти';
             
             document.getElementById('nickname-block').style.display = isLoginMode ? 'none' : 'block';
+            document.getElementById('verify-block').style.display = isLoginMode ? 'none' : 'block';
             document.getElementById('emoji-block').style.display = isLoginMode ? 'none' : 'block';
         }
 
@@ -240,7 +324,6 @@
             element.classList.add('emoji-selected');
         }
 
-        /* --- Групповые эмодзи --- */
         function renderGroupEmojis() {
             const container = document.getElementById('group-emoji-picker');
             container.innerHTML = emojis.map(e => `
@@ -253,6 +336,17 @@
             selectedGroupEmoji = e;
             document.querySelectorAll('#group-emoji-picker .emoji-btn').forEach(btn => btn.classList.remove('emoji-selected'));
             element.classList.add('emoji-selected');
+        }
+
+        function renderStickers() {
+            const grid = document.getElementById('stickers-grid');
+            grid.innerHTML = stickersList.map(s => `
+                <button onclick="sendSticker('${s}')" class="text-3xl hover:scale-125 transition p-2 flex items-center justify-center">${s}</button>
+            `).join('');
+        }
+
+        function toggleStickersPanel() {
+            document.getElementById('stickers-panel').classList.toggle('hidden');
         }
 
         function checkSession() {
@@ -288,9 +382,18 @@
                     currentUser = userData;
                 } else {
                     const nickname = document.getElementById('nickname-input').value.trim();
+                    const verifyCode = document.getElementById('verify-input').value.trim();
+
                     if (!nickname) {
                         btn.disabled = false; btn.innerText = 'Создать аккаунт';
                         return showError('Введите никнейм');
+                    }
+
+                    // Проверка последних 4 цифр номера
+                    const last4Digits = phone.slice(-4);
+                    if (!verifyCode || verifyCode !== last4Digits) {
+                        btn.disabled = false; btn.innerText = 'Создать аккаунт';
+                        return showError('Неверные 4 цифры подтверждения номера');
                     }
                     
                     const snapshot = await db.ref('users/' + phone).once('value');
@@ -299,7 +402,14 @@
                         return showError('Этот номер уже зарегистрирован');
                     }
 
-                    currentUser = { phone, nickname, password, emoji: selectedEmoji };
+                    // Все зарегистрированные аккаунты получают статус верификации
+                    currentUser = { 
+                        phone, 
+                        nickname, 
+                        password, 
+                        emoji: selectedEmoji,
+                        isVerified: true
+                    };
                     await db.ref('users/' + phone).set(currentUser);
                 }
 
@@ -325,11 +435,25 @@
             document.getElementById('my-avatar').innerText = currentUser.emoji || '👤';
             document.getElementById('my-nickname').innerText = currentUser.nickname;
             document.getElementById('my-phone').innerText = '+' + currentUser.phone;
+            document.getElementById('my-badge').innerHTML = VERIFIED_BADGE_HTML;
 
             db.ref('users').on('value', snap => {
                 if(snap.exists()) usersCache = snap.val();
                 loadChats(); 
+                renderAdminUsersList();
             });
+
+            requestNotificationPermission(false);
+        }
+
+        function requestNotificationPermission(showPrompt = true) {
+            if ('Notification' in window) {
+                Notification.requestPermission().then(perm => {
+                    if (perm === 'granted' && showPrompt) {
+                        alert('Уведомления включены!');
+                    }
+                });
+            }
         }
 
         function loadChats() {
@@ -350,27 +474,27 @@
 
         function renderChatListItem(chatId, chat) {
             let chatName = chat.type === 'group' ? chat.name : 'Неизвестный';
-            // Для группы берем кастомный эмодзи, для человека - его эмодзи из БД
             let chatAvatar = chat.type === 'group' ? (chat.emoji || '👥') : '👤';
+            let badgeHtml = VERIFIED_BADGE_HTML;
 
             if (chat.type === 'direct') {
                 const friendPhone = chat.participants.find(p => p !== currentUser.phone);
                 if (friendPhone && usersCache[friendPhone]) {
                     chatName = usersCache[friendPhone].nickname;
-                    chatAvatar = usersCache[friendPhone].emoji; // <-- Эмодзи друга из его профиля
+                    chatAvatar = usersCache[friendPhone].emoji;
                 } else {
                     chatName = '+' + friendPhone;
                 }
             }
 
             const div = document.createElement('div');
-            div.className = `p-3 flex items-center gap-3 cursor-pointer rounded hover:bg-gray-700 transition mb-1 ${currentChatId === chatId ? 'bg-gray-600' : ''}`;
+            div.className = `p-3 flex items-center gap-3 cursor-pointer rounded hover:bg-gray-700 transition mb-1 ${(!isSuperDriveMode && currentChatId === chatId) ? 'bg-gray-600' : ''}`;
             div.onclick = () => openChat(chatId, chatName, chatAvatar, chat);
             
             div.innerHTML = `
                 <div class="w-10 h-10 bg-gray-800 rounded-full flex items-center justify-center text-xl flex-shrink-0">${chatAvatar}</div>
                 <div class="flex-1 overflow-hidden">
-                    <div class="font-bold truncate">${chatName}</div>
+                    <div class="font-bold truncate flex items-center">${chatName} ${badgeHtml}</div>
                     <div class="text-xs text-gray-400 truncate">${chat.type === 'group' ? 'Группа' : 'Личное'}</div>
                 </div>
             `;
@@ -378,12 +502,15 @@
         }
 
         function openChat(chatId, chatName, chatAvatar, chatData) {
+            isSuperDriveMode = false;
             currentChatId = chatId;
+
             document.getElementById('chat-header').classList.remove('hidden');
             document.getElementById('input-area').classList.remove('hidden');
             
             document.getElementById('current-chat-name').innerText = chatName;
             document.getElementById('current-chat-avatar').innerText = chatAvatar;
+            document.getElementById('current-chat-badge').innerHTML = VERIFIED_BADGE_HTML;
             
             let info = chatData.type === 'group' ? `${chatData.participants.length} участников` : 'Личный чат';
             document.getElementById('current-chat-info').innerText = info;
@@ -404,6 +531,15 @@
 
                 if (msg.sender !== currentUser.phone && msg.status === 'sent') {
                     db.ref(`${messagesListener}/${msgId}`).update({ status: 'read' });
+
+                    // Браузерное уведомление
+                    if ('Notification' in window && Notification.permission === 'granted') {
+                        const senderName = (usersCache[msg.sender] ? usersCache[msg.sender].nickname : msg.sender);
+                        new Notification(`Сообщение от ${senderName}`, {
+                            body: msg.text || (msg.fileUrl ? 'Файл/Изображение' : 'Стикер'),
+                            icon: 'https://cdn-icons-png.flaticon.com/512/732/732200.png'
+                        });
+                    }
                 }
             });
 
@@ -424,17 +560,41 @@
             if (msg.status === 'sent') statusIcon = '🟡';
             if (msg.status === 'read') statusIcon = '🟢';
 
+            let contentHtml = '';
+
+            if (msg.isSticker) {
+                contentHtml = `<div class="sticker-msg">${msg.text}</div>`;
+            } else {
+                if (msg.fileUrl) {
+                    if (msg.fileType && msg.fileType.startsWith('image/')) {
+                        contentHtml += `<img src="${msg.fileUrl}" alt="Изображение" class="rounded-lg max-w-full max-h-64 my-1 cursor-pointer object-cover" onclick="window.open('${msg.fileUrl}', '_blank')" />`;
+                    } else {
+                        contentHtml += `
+                            <a href="${msg.fileUrl}" target="_blank" class="flex items-center gap-2 bg-gray-800 p-2.5 rounded-lg my-1 text-yellow-400 hover:bg-gray-700 transition">
+                                <i class="fas fa-file-download text-2xl"></i>
+                                <span class="text-sm font-semibold truncate max-w-xs">${msg.fileName || 'Скачать файл'}</span>
+                            </a>
+                        `;
+                    }
+                }
+                if (msg.text) {
+                    contentHtml += `<div class="text-sm">${msg.text}</div>`;
+                }
+            }
+
             const div = document.createElement('div');
             div.className = `flex ${isMine ? 'justify-end' : 'justify-start'}`;
             
             div.innerHTML = `
-                <div class="msg-bubble ${isMine ? 'msg-mine' : 'msg-theirs'}">
-                    ${!isMine ? `<div class="text-xs text-gray-400 mb-1">${senderData.emoji} ${senderData.nickname}</div>` : ''}
-                    <div class="text-sm">${msg.text}</div>
-                    <div class="text-[10px] text-gray-500 mt-1 flex justify-end items-center gap-1">
-                        ${new Date(msg.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                        ${isMine ? `<span id="status-${msgId}" class="text-[8px]" title="Статус">${statusIcon}</span>` : ''}
-                    </div>
+                <div class="msg-bubble ${isMine ? 'msg-mine' : 'msg-theirs'} ${msg.isSticker ? 'sticker-msg' : ''}">
+                    ${(!isMine && !msg.isSticker) ? `<div class="text-xs text-gray-400 mb-1 flex items-center">${senderData.emoji} ${senderData.nickname} ${VERIFIED_BADGE_HTML}</div>` : ''}
+                    ${contentHtml}
+                    ${!msg.isSticker ? `
+                        <div class="text-[10px] text-gray-500 mt-1 flex justify-end items-center gap-1">
+                            ${new Date(msg.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                            ${isMine ? `<span id="status-${msgId}" class="text-[8px]" title="Статус">${statusIcon}</span>` : ''}
+                        </div>
+                    ` : ''}
                 </div>
             `;
             
@@ -443,28 +603,246 @@
             area.scrollTop = area.scrollHeight;
         }
 
-        async function sendMessage() {
+        /* --- SuperDrive Хранилище (до 3GB) --- */
+        function openSuperDriveView() {
+            isSuperDriveMode = true;
+            currentChatId = null;
+
+            document.getElementById('chat-header').classList.add('hidden');
+            document.getElementById('input-area').classList.add('hidden');
+            
+            loadChats(); // Сброс выделения чата
+            renderSuperDrive();
+        }
+
+        function renderSuperDrive() {
+            const area = document.getElementById('messages-area');
+            area.innerHTML = `
+                <div class="bg-dark p-6 rounded-xl border border-gray-700 mb-4 flex flex-col gap-4">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h2 class="text-2xl font-bold text-white flex items-center gap-2">
+                                <i class="fas fa-hdd text-yellow-500"></i> SuperDrive
+                            </h2>
+                            <p class="text-xs text-gray-400">Персональное облачное хранилище (До 3 GB)</p>
+                        </div>
+                        <button onclick="document.getElementById('drive-file-input').click()" class="accent text-gray-900 font-bold px-4 py-2 rounded-lg hover:scale-105 transition flex items-center gap-2">
+                            <i class="fas fa-cloud-upload-alt"></i> Загрузить файл
+                        </button>
+                        <input type="file" id="drive-file-input" class="hidden" onchange="uploadDriveFile(event)">
+                    </div>
+
+                    <!-- Индикатор места -->
+                    <div>
+                        <div class="flex justify-between text-xs text-gray-400 mb-1">
+                            <span id="drive-used-text">Загрузка размера...</span>
+                            <span>3.00 GB</span>
+                        </div>
+                        <div class="w-full bg-gray-800 rounded-full h-2 overflow-hidden">
+                            <div id="drive-bar" class="accent h-full w-0 transition-all duration-300"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="font-bold text-gray-300 mb-2">Ваши файлы на диске:</div>
+                <div id="drive-files-list" class="space-y-2 flex-1 overflow-y-auto">
+                    <div class="text-gray-500 text-center py-8">Загрузка файлов...</div>
+                </div>
+            `;
+
+            loadDriveFiles();
+        }
+
+        function loadDriveFiles() {
+            db.ref(`superdrive/${currentUser.phone}`).on('value', snap => {
+                const listEl = document.getElementById('drive-files-list');
+                const barEl = document.getElementById('drive-bar');
+                const usedTextEl = document.getElementById('drive-used-text');
+                
+                if (!listEl) return;
+                listEl.innerHTML = '';
+
+                if (!snap.exists()) {
+                    listEl.innerHTML = '<div class="text-gray-500 text-center py-8">Хранилище пусто. Загрузите первый файл!</div>';
+                    if (usedTextEl) usedTextEl.innerText = 'Занято: 0.00 MB из 3 GB';
+                    if (barEl) barEl.style.width = '0%';
+                    return;
+                }
+
+                const files = snap.val();
+                let totalBytes = 0;
+
+                for (let fileId in files) {
+                    const f = files[fileId];
+                    totalBytes += (f.size || 0);
+
+                    const item = document.createElement('div');
+                    item.className = 'bg-dark border border-gray-700 p-3 rounded-lg flex items-center justify-between hover:bg-gray-800 transition';
+                    item.innerHTML = `
+                        <div class="flex items-center gap-3 overflow-hidden">
+                            <div class="text-2xl text-yellow-500"><i class="fas fa-file"></i></div>
+                            <div class="truncate">
+                                <div class="font-bold text-sm truncate">${f.name}</div>
+                                <div class="text-xs text-gray-400">${(f.size / (1024*1024)).toFixed(2)} MB • ${new Date(f.timestamp).toLocaleDateString()}</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <a href="${f.url}" target="_blank" class="p-2 text-gray-300 hover:text-white" title="Скачать"><i class="fas fa-download"></i></a>
+                            <button onclick="deleteDriveFile('${fileId}')" class="p-2 text-red-400 hover:text-red-300" title="Удалить"><i class="fas fa-trash"></i></button>
+                        </div>
+                    `;
+                    listEl.appendChild(item);
+                }
+
+                const totalMB = totalBytes / (1024 * 1024);
+                const limitMB = 3072; // 3GB
+                const percent = Math.min((totalMB / limitMB) * 100, 100);
+
+                if (usedTextEl) usedTextEl.innerText = `Занято: ${totalMB.toFixed(2)} MB из 3 GB`;
+                if (barEl) barEl.style.width = `${percent}%`;
+            });
+        }
+
+        async function uploadDriveFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            try {
+                const fileUrl = await uploadToCloudinary(file);
+                const fileRef = db.ref(`superdrive/${currentUser.phone}`).push();
+                await fileRef.set({
+                    name: file.name,
+                    size: file.size,
+                    url: fileUrl,
+                    timestamp: Date.now()
+                });
+            } catch (err) {
+                alert('Ошибка при загрузке файла на SuperDrive');
+            } finally {
+                event.target.value = '';
+            }
+        }
+
+        async function deleteDriveFile(fileId) {
+            if (confirm('Удалить этот файл из SuperDrive?')) {
+                await db.ref(`superdrive/${currentUser.phone}/${fileId}`).remove();
+            }
+        }
+
+        /* --- Cloudinary и Отправка Сообщений --- */
+        async function uploadToCloudinary(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+
+            const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`, {
+                method: 'POST',
+                body: formData
+            });
+
+            if (!response.ok) throw new Error('Ошибка загрузки файла');
+            const data = await response.json();
+            return data.secure_url;
+        }
+
+        async function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const sendBtn = document.getElementById('send-btn');
+            sendBtn.disabled = true;
+            sendBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+            try {
+                const fileUrl = await uploadToCloudinary(file);
+                await sendMessage(fileUrl, file.name, file.type);
+            } catch (err) {
+                alert('Ошибка загрузки файла');
+            } finally {
+                sendBtn.disabled = false;
+                sendBtn.innerHTML = '<i class="fas fa-paper-plane"></i>';
+                event.target.value = '';
+            }
+        }
+
+        async function sendSticker(stickerEmoji) {
+            document.getElementById('stickers-panel').classList.add('hidden');
+            if (!currentChatId) return;
+
+            const msgRef = db.ref(`chats/${currentChatId}/messages`).push();
+            await msgRef.set({
+                sender: currentUser.phone,
+                text: stickerEmoji,
+                isSticker: true,
+                timestamp: Date.now(),
+                status: 'sent'
+            });
+        }
+
+        async function sendMessage(fileUrl = null, fileName = null, fileType = null) {
             const input = document.getElementById('message-input');
             const text = input.value.trim();
-            if (!text || !currentChatId) return;
+            if ((!text && !fileUrl) || !currentChatId) return;
 
             input.value = '';
             const msgRef = db.ref(`chats/${currentChatId}/messages`).push();
             
-            await msgRef.set({
+            const payload = {
                 sender: currentUser.phone,
-                text: text,
                 timestamp: Date.now(),
-                status: 'sent' 
-            });
+                status: 'sent'
+            };
+
+            if (text) payload.text = text;
+            if (fileUrl) {
+                payload.fileUrl = fileUrl;
+                payload.fileName = fileName;
+                payload.fileType = fileType;
+            }
+
+            await msgRef.set(payload);
         }
 
+        /* --- Админ-Панель (Удаление Пользователей) --- */
+        function renderAdminUsersList() {
+            const container = document.getElementById('admin-users-list');
+            if (!container) return;
+            container.innerHTML = '';
+
+            for (let phone in usersCache) {
+                const user = usersCache[phone];
+                const div = document.createElement('div');
+                div.className = 'flex items-center justify-between bg-gray-900 p-2 rounded text-xs';
+                div.innerHTML = `
+                    <div class="flex items-center gap-2 truncate">
+                        <span>${user.emoji}</span>
+                        <span class="font-bold truncate">${user.nickname}</span>
+                        <span class="text-gray-500">+${phone}</span>
+                    </div>
+                    ${phone !== currentUser.phone ? `
+                        <button onclick="deleteUserAccount('${phone}')" class="text-red-400 hover:text-red-300 p-1" title="Удалить аккаунт">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    ` : '<span class="text-gray-600">Вы</span>'}
+                `;
+                container.appendChild(div);
+            }
+        }
+
+        async function deleteUserAccount(phone) {
+            if (confirm(`Удалить аккаунт +${phone} из базы данных?`)) {
+                await db.ref('users/' + phone).remove();
+                alert('Пользователь удален.');
+            }
+        }
+
+        /* --- Модальные окна --- */
         function showModal(id) { document.getElementById(id).classList.remove('hidden'); }
         function hideModal(id) { document.getElementById(id).classList.add('hidden'); }
 
         function showGroupModal() {
             showModal('new-group-modal');
-            selectedGroupEmoji = '👥'; // Сброс по умолчанию
+            selectedGroupEmoji = '👥';
             renderGroupEmojis();
             loadUsersForGroup();
         }
@@ -539,7 +917,7 @@
             await db.ref('chats/' + chatId).set({
                 type: 'group',
                 name: name,
-                emoji: selectedGroupEmoji, // <-- Сохраняем кастомную аватарку группы
+                emoji: selectedGroupEmoji,
                 participants: participants
             });
 
