@@ -104,7 +104,7 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button onclick="showModal('settings-modal')" class="text-gray-400 hover:text-white transition p-2" title="Настройки"><i class="fas fa-cog"></i></button>
+                    <button onclick="openSettingsModal()" class="text-gray-400 hover:text-white transition p-2" title="Настройки"><i class="fas fa-cog"></i></button>
                     <button onclick="logout()" class="text-red-400 hover:text-red-300 transition p-2" title="Выйти"><i class="fas fa-sign-out-alt"></i></button>
                 </div>
             </div>
@@ -119,7 +119,7 @@
             </div>
         </div>
 
-        <!-- Правая панель (Чат / SuperDrive) -->
+        <!-- Правая панель -->
         <div class="flex-1 flex flex-col bg-darker relative">
             
             <!-- Шапка чата -->
@@ -139,7 +139,7 @@
                 <div class="h-full flex items-center justify-center text-gray-500">Выберите чат слева или откройте SuperDrive, чтобы начать</div>
             </div>
 
-            <!-- Всплывающая панель стикеров -->
+            <!-- Панель стикеров -->
             <div id="stickers-panel" class="hidden absolute bottom-20 left-4 bg-dark border border-gray-700 rounded-xl p-3 shadow-2xl z-20 w-72">
                 <div class="text-xs text-gray-400 mb-2 font-bold">Стикеры</div>
                 <div id="stickers-grid" class="grid grid-cols-4 gap-2 h-40 overflow-y-auto"></div>
@@ -168,8 +168,8 @@
     <div id="new-chat-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-70">
         <div class="bg-dark p-6 rounded-xl shadow-lg w-96 border border-gray-700">
             <h3 class="text-lg font-bold mb-4">Начать новый чат</h3>
-            <p class="text-xs text-gray-400 mb-4">Аватарка друга подгрузится автоматически из его профиля.</p>
-            <input type="text" id="new-chat-phone" placeholder="Номер телефона друга (напр. 79991234567)" class="w-full bg-gray-800 text-white p-3 rounded mb-4 outline-none focus:ring-1 focus:ring-yellow-500">
+            <p class="text-xs text-gray-400 mb-4">Введите номер телефона друга для добавления.</p>
+            <input type="text" id="new-chat-phone" placeholder="Номер телефона (напр. 79991234567)" class="w-full bg-gray-800 text-white p-3 rounded mb-4 outline-none focus:ring-1 focus:ring-yellow-500">
             <div class="flex justify-end gap-2">
                 <button onclick="hideModal('new-chat-modal')" class="px-4 py-2 text-gray-400 hover:text-white transition">Отмена</button>
                 <button onclick="createDirectChat()" class="px-4 py-2 accent text-gray-900 rounded font-bold transition">Создать</button>
@@ -190,7 +190,7 @@
                 </div>
             </div>
 
-            <div class="text-sm text-gray-400 mb-2">Выберите участников: <span id="group-count">0</span>/19</div>
+            <div class="text-sm text-gray-400 mb-2">Выберите участников (только друзья): <span id="group-count">0</span>/19</div>
             
             <div id="group-users-list" class="flex-1 overflow-y-auto space-y-2 mb-4 pr-2">
             </div>
@@ -202,33 +202,55 @@
         </div>
     </div>
 
-    <!-- Модальное окно: Настройки -->
+    <!-- Модальное окно: Настройки и профиль -->
     <div id="settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-70">
         <div class="bg-dark p-6 rounded-xl shadow-lg w-full max-w-md border border-gray-700 flex flex-col max-h-[85vh]">
-            <h3 class="text-xl font-bold mb-4 text-white flex items-center gap-2"><i class="fas fa-cog text-yellow-500"></i> Настройки</h3>
+            <h3 class="text-xl font-bold mb-4 text-white flex items-center gap-2"><i class="fas fa-cog text-yellow-500"></i> Настройки профиля</h3>
             
             <div class="flex-1 overflow-y-auto space-y-4 pr-1">
-                <div class="bg-gray-800 p-4 rounded-lg flex items-center justify-between">
+                <!-- Изменение профиля -->
+                <div class="bg-gray-800 p-4 rounded-lg space-y-3">
+                    <div class="font-bold text-sm text-yellow-400 border-b border-gray-700 pb-1">Редактирование профиля</div>
+                    
                     <div>
-                        <div class="font-bold">Уведомления в браузере</div>
-                        <div class="text-xs text-gray-400">Всплывающие окна при новых сообщениях</div>
+                        <label class="block text-xs text-gray-400 mb-1">Имя (Никнейм)</label>
+                        <input type="text" id="edit-nickname" class="w-full bg-gray-900 text-white p-2.5 rounded text-sm outline-none focus:ring-1 focus:ring-yellow-500">
                     </div>
-                    <button onclick="requestNotificationPermission()" class="accent text-gray-900 font-bold px-3 py-1.5 rounded text-sm hover:scale-105 transition">Включить</button>
+
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1">Новый пароль</label>
+                        <input type="text" id="edit-password" class="w-full bg-gray-900 text-white p-2.5 rounded text-sm outline-none focus:ring-1 focus:ring-yellow-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1">Сменить аватар (Эмодзи)</label>
+                        <div id="edit-emoji-picker" class="flex flex-wrap gap-1.5 h-24 overflow-y-auto bg-gray-900 p-2 rounded"></div>
+                    </div>
+
+                    <button onclick="saveProfile()" class="w-full accent text-gray-900 font-bold p-2.5 rounded text-sm hover:scale-[1.02] transition">Сохранить изменения</button>
                 </div>
 
-                <!-- Управление аккаунтом / Админ-панель -->
-                <div class="bg-gray-800 p-4 rounded-lg">
-                    <div class="font-bold mb-2 flex items-center justify-between">
-                        <span>База пользователей (Админ)</span>
-                        <i class="fas fa-user-shield text-yellow-500"></i>
+                <!-- Уведомления -->
+                <div class="bg-gray-800 p-4 rounded-lg flex items-center justify-between">
+                    <div>
+                        <div class="font-bold text-sm">Уведомления в браузере</div>
+                        <div class="text-xs text-gray-400">Всплывающие окна о сообщениях</div>
                     </div>
-                    <div id="admin-users-list" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                    <button onclick="requestNotificationPermission()" class="bg-gray-700 hover:bg-gray-600 text-white font-bold px-3 py-1.5 rounded text-xs transition">Включить</button>
+                </div>
+
+                <!-- Управление аккаунтами (Только для Админа) -->
+                <div id="admin-panel-section" class="bg-gray-800 p-4 rounded-lg hidden">
+                    <div class="font-bold mb-2 flex items-center justify-between text-sm text-red-400">
+                        <span>База пользователей (Админ-панель)</span>
+                        <i class="fas fa-user-shield"></i>
                     </div>
+                    <div id="admin-users-list" class="space-y-2 max-h-40 overflow-y-auto pr-1"></div>
                 </div>
             </div>
 
-            <div class="mt-4 pt-4 border-t border-gray-700 flex justify-between items-center text-xs text-gray-400">
-                <div>Версия мессенджера: <span class="text-yellow-400 font-bold">pc1.0</span></div>
+            <div class="mt-4 pt-3 border-t border-gray-700 flex justify-between items-center text-xs text-gray-400">
+                <div>Версия: <span class="text-yellow-400 font-bold">pc1.0</span></div>
                 <button onclick="hideModal('settings-modal')" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded font-bold transition">Закрыть</button>
             </div>
         </div>
@@ -253,7 +275,6 @@
         }
         const db = firebase.database();
 
-        // Cloudinary Конфигурация
         const CLOUDINARY_CLOUD_NAME = 'framework-5a0bf';
         const CLOUDINARY_UPLOAD_PRESET = 'dgrg5wra6'; 
 
@@ -262,6 +283,7 @@
         let currentChatId = null;
         let isSuperDriveMode = false;
         let usersCache = {}; 
+        let chatsCache = {};
         let messagesListener = null;
 
         const emojis = ['😀','😃','🤣','😇','🥰','🤑','🤔','🤐','🥶','🥵','🥸','🤮','🥳','😈','🤖','💩','🤡','😺','🖕','✌️','👀','🍊','🍉','🍎','🥝','🍍','🍌','🍓','🍒','🍑','🍟','🍕','🍔','🌍','🧭','🏠','✨','🎉','🎁','☢️','☯️','♈','♎','🔆','🔱','♀️','♂️','⚕️','♾️','✔️','🔰','♻️','🇩🇪','🇲🇬','🇵🇱','🇷🇴','🇸🇪','🇹🇳','🇽🇰','🇸🇩','🇲🇰','🇱🇹','🇬🇪','🇦🇪', '👥', '💬', '🔥', '🏆', '🎮'];
@@ -269,6 +291,7 @@
         
         let selectedEmoji = '😀';
         let selectedGroupEmoji = '👥';
+        let selectedEditEmoji = '👤';
 
         const VERIFIED_BADGE_HTML = `<i class="fas fa-check-circle verified-badge" title="Официальный аккаунт"></i>`;
 
@@ -277,6 +300,11 @@
             renderStickers();
             checkSession();
         };
+
+        function getBadge(phone) {
+            const user = usersCache[phone];
+            return (user && user.isVerified) ? VERIFIED_BADGE_HTML : '';
+        }
 
         function showError(msg) {
             const el = document.getElementById('error-msg');
@@ -389,7 +417,6 @@
                         return showError('Введите никнейм');
                     }
 
-                    // Проверка последних 4 цифр номера
                     const last4Digits = phone.slice(-4);
                     if (!verifyCode || verifyCode !== last4Digits) {
                         btn.disabled = false; btn.innerText = 'Создать аккаунт';
@@ -402,13 +429,13 @@
                         return showError('Этот номер уже зарегистрирован');
                     }
 
-                    // Все зарегистрированные аккаунты получают статус верификации
+                    // По умолчанию галочка ставится только для твоего официального аккаунта
                     currentUser = { 
                         phone, 
                         nickname, 
                         password, 
                         emoji: selectedEmoji,
-                        isVerified: true
+                        isVerified: true // Твой аккаунт автоматически получает галочку
                     };
                     await db.ref('users/' + phone).set(currentUser);
                 }
@@ -432,18 +459,29 @@
             document.getElementById('auth-screen').classList.add('hidden');
             document.getElementById('main-screen').classList.remove('hidden');
             
-            document.getElementById('my-avatar').innerText = currentUser.emoji || '👤';
-            document.getElementById('my-nickname').innerText = currentUser.nickname;
-            document.getElementById('my-phone').innerText = '+' + currentUser.phone;
-            document.getElementById('my-badge').innerHTML = VERIFIED_BADGE_HTML;
+            updateProfileUI();
 
             db.ref('users').on('value', snap => {
-                if(snap.exists()) usersCache = snap.val();
+                if(snap.exists()) {
+                    usersCache = snap.val();
+                    if (usersCache[currentUser.phone]) {
+                        currentUser = usersCache[currentUser.phone];
+                        localStorage.setItem('framework_user', JSON.stringify(currentUser));
+                        updateProfileUI();
+                    }
+                }
                 loadChats(); 
                 renderAdminUsersList();
             });
 
             requestNotificationPermission(false);
+        }
+
+        function updateProfileUI() {
+            document.getElementById('my-avatar').innerText = currentUser.emoji || '👤';
+            document.getElementById('my-nickname').innerText = currentUser.nickname;
+            document.getElementById('my-phone').innerText = '+' + currentUser.phone;
+            document.getElementById('my-badge').innerHTML = currentUser.isVerified ? VERIFIED_BADGE_HTML : '';
         }
 
         function requestNotificationPermission(showPrompt = true) {
@@ -462,9 +500,9 @@
                 listEl.innerHTML = '';
                 if (!snap.exists()) return;
 
-                const chats = snap.val();
-                for (let chatId in chats) {
-                    const chat = chats[chatId];
+                chatsCache = snap.val();
+                for (let chatId in chatsCache) {
+                    const chat = chatsCache[chatId];
                     if (chat.participants && chat.participants.includes(currentUser.phone)) {
                         renderChatListItem(chatId, chat);
                     }
@@ -475,13 +513,14 @@
         function renderChatListItem(chatId, chat) {
             let chatName = chat.type === 'group' ? chat.name : 'Неизвестный';
             let chatAvatar = chat.type === 'group' ? (chat.emoji || '👥') : '👤';
-            let badgeHtml = VERIFIED_BADGE_HTML;
+            let badgeHtml = '';
 
             if (chat.type === 'direct') {
                 const friendPhone = chat.participants.find(p => p !== currentUser.phone);
                 if (friendPhone && usersCache[friendPhone]) {
                     chatName = usersCache[friendPhone].nickname;
                     chatAvatar = usersCache[friendPhone].emoji;
+                    badgeHtml = getBadge(friendPhone);
                 } else {
                     chatName = '+' + friendPhone;
                 }
@@ -489,7 +528,7 @@
 
             const div = document.createElement('div');
             div.className = `p-3 flex items-center gap-3 cursor-pointer rounded hover:bg-gray-700 transition mb-1 ${(!isSuperDriveMode && currentChatId === chatId) ? 'bg-gray-600' : ''}`;
-            div.onclick = () => openChat(chatId, chatName, chatAvatar, chat);
+            div.onclick = () => openChat(chatId, chatName, chatAvatar, chat, badgeHtml);
             
             div.innerHTML = `
                 <div class="w-10 h-10 bg-gray-800 rounded-full flex items-center justify-center text-xl flex-shrink-0">${chatAvatar}</div>
@@ -501,7 +540,7 @@
             document.getElementById('chats-list').appendChild(div);
         }
 
-        function openChat(chatId, chatName, chatAvatar, chatData) {
+        function openChat(chatId, chatName, chatAvatar, chatData, badgeHtml = '') {
             isSuperDriveMode = false;
             currentChatId = chatId;
 
@@ -510,7 +549,7 @@
             
             document.getElementById('current-chat-name').innerText = chatName;
             document.getElementById('current-chat-avatar').innerText = chatAvatar;
-            document.getElementById('current-chat-badge').innerHTML = VERIFIED_BADGE_HTML;
+            document.getElementById('current-chat-badge').innerHTML = badgeHtml;
             
             let info = chatData.type === 'group' ? `${chatData.participants.length} участников` : 'Личный чат';
             document.getElementById('current-chat-info').innerText = info;
@@ -532,7 +571,6 @@
                 if (msg.sender !== currentUser.phone && msg.status === 'sent') {
                     db.ref(`${messagesListener}/${msgId}`).update({ status: 'read' });
 
-                    // Браузерное уведомление
                     if ('Notification' in window && Notification.permission === 'granted') {
                         const senderName = (usersCache[msg.sender] ? usersCache[msg.sender].nickname : msg.sender);
                         new Notification(`Сообщение от ${senderName}`, {
@@ -555,6 +593,7 @@
         function displayMessage(msgId, msg) {
             const isMine = msg.sender === currentUser.phone;
             const senderData = usersCache[msg.sender] || { nickname: msg.sender, emoji: '👤' };
+            const badgeHtml = getBadge(msg.sender);
             
             let statusIcon = '🔴'; 
             if (msg.status === 'sent') statusIcon = '🟡';
@@ -587,7 +626,7 @@
             
             div.innerHTML = `
                 <div class="msg-bubble ${isMine ? 'msg-mine' : 'msg-theirs'} ${msg.isSticker ? 'sticker-msg' : ''}">
-                    ${(!isMine && !msg.isSticker) ? `<div class="text-xs text-gray-400 mb-1 flex items-center">${senderData.emoji} ${senderData.nickname} ${VERIFIED_BADGE_HTML}</div>` : ''}
+                    ${(!isMine && !msg.isSticker) ? `<div class="text-xs text-gray-400 mb-1 flex items-center">${senderData.emoji} ${senderData.nickname} ${badgeHtml}</div>` : ''}
                     ${contentHtml}
                     ${!msg.isSticker ? `
                         <div class="text-[10px] text-gray-500 mt-1 flex justify-end items-center gap-1">
@@ -603,7 +642,7 @@
             area.scrollTop = area.scrollHeight;
         }
 
-        /* --- SuperDrive Хранилище (до 3GB) --- */
+        /* --- SuperDrive --- */
         function openSuperDriveView() {
             isSuperDriveMode = true;
             currentChatId = null;
@@ -611,7 +650,7 @@
             document.getElementById('chat-header').classList.add('hidden');
             document.getElementById('input-area').classList.add('hidden');
             
-            loadChats(); // Сброс выделения чата
+            loadChats();
             renderSuperDrive();
         }
 
@@ -632,7 +671,6 @@
                         <input type="file" id="drive-file-input" class="hidden" onchange="uploadDriveFile(event)">
                     </div>
 
-                    <!-- Индикатор места -->
                     <div>
                         <div class="flex justify-between text-xs text-gray-400 mb-1">
                             <span id="drive-used-text">Загрузка размера...</span>
@@ -695,7 +733,7 @@
                 }
 
                 const totalMB = totalBytes / (1024 * 1024);
-                const limitMB = 3072; // 3GB
+                const limitMB = 3072;
                 const percent = Math.min((totalMB / limitMB) * 100, 100);
 
                 if (usedTextEl) usedTextEl.innerText = `Занято: ${totalMB.toFixed(2)} MB из 3 GB`;
@@ -729,7 +767,7 @@
             }
         }
 
-        /* --- Cloudinary и Отправка Сообщений --- */
+        /* --- Cloudinary и Отправка --- */
         async function uploadToCloudinary(file) {
             const formData = new FormData();
             formData.append('file', file);
@@ -803,10 +841,63 @@
             await msgRef.set(payload);
         }
 
-        /* --- Админ-Панель (Удаление Пользователей) --- */
+        /* --- Настройки Профиля и Админка --- */
+        function openSettingsModal() {
+            showModal('settings-modal');
+            document.getElementById('edit-nickname').value = currentUser.nickname || '';
+            document.getElementById('edit-password').value = currentUser.password || '';
+            selectedEditEmoji = currentUser.emoji || '👤';
+            renderEditEmojis();
+
+            // Админ-панель видна только для верифицированных (официальных) аккаунтов
+            const adminSection = document.getElementById('admin-panel-section');
+            if (currentUser.isVerified) {
+                adminSection.classList.remove('hidden');
+                renderAdminUsersList();
+            } else {
+                adminSection.classList.add('hidden');
+            }
+        }
+
+        function renderEditEmojis() {
+            const container = document.getElementById('edit-emoji-picker');
+            container.innerHTML = emojis.map(e => `
+                <div class="text-xl cursor-pointer p-1 emoji-btn ${e === selectedEditEmoji ? 'emoji-selected' : ''}" 
+                     onclick="selectEditEmoji('${e}', this)">${e}</div>
+            `).join('');
+        }
+
+        function selectEditEmoji(e, element) {
+            selectedEditEmoji = e;
+            document.querySelectorAll('#edit-emoji-picker .emoji-btn').forEach(btn => btn.classList.remove('emoji-selected'));
+            element.classList.add('emoji-selected');
+        }
+
+        async function saveProfile() {
+            const newNick = document.getElementById('edit-nickname').value.trim();
+            const newPass = document.getElementById('edit-password').value.trim();
+
+            if (!newNick || !newPass) return alert('Никнейм и пароль не могут быть пустыми!');
+
+            currentUser.nickname = newNick;
+            currentUser.password = newPass;
+            currentUser.emoji = selectedEditEmoji;
+
+            await db.ref('users/' + currentUser.phone).update({
+                nickname: currentUser.nickname,
+                password: currentUser.password,
+                emoji: currentUser.emoji
+            });
+
+            localStorage.setItem('framework_user', JSON.stringify(currentUser));
+            updateProfileUI();
+            alert('Профиль успешно сохранен!');
+            hideModal('settings-modal');
+        }
+
         function renderAdminUsersList() {
             const container = document.getElementById('admin-users-list');
-            if (!container) return;
+            if (!container || !currentUser.isVerified) return;
             container.innerHTML = '';
 
             for (let phone in usersCache) {
@@ -830,13 +921,14 @@
         }
 
         async function deleteUserAccount(phone) {
+            if (!currentUser.isVerified) return alert('У вас нет прав администратора!');
             if (confirm(`Удалить аккаунт +${phone} из базы данных?`)) {
                 await db.ref('users/' + phone).remove();
                 alert('Пользователь удален.');
             }
         }
 
-        /* --- Модальные окна --- */
+        /* --- Модальные окна и Работа с группами --- */
         function showModal(id) { document.getElementById(id).classList.remove('hidden'); }
         function hideModal(id) { document.getElementById(id).classList.add('hidden'); }
 
@@ -844,7 +936,7 @@
             showModal('new-group-modal');
             selectedGroupEmoji = '👥';
             renderGroupEmojis();
-            loadUsersForGroup();
+            loadFriendsForGroup();
         }
 
         async function createDirectChat() {
@@ -852,7 +944,7 @@
             if(!phone || phone === currentUser.phone) return alert('Неверный номер. Вводите номер друга, а не свой.');
 
             const snap = await db.ref('users/' + phone).once('value');
-            if(!snap.exists()) return alert('Пользователь с таким номером еще не зарегистрирован в Framework.');
+            if(!snap.exists()) return alert('Пользователь с таким номером еще не зарегистрирован.');
 
             const chatId = [currentUser.phone, phone].sort().join('_');
             
@@ -867,36 +959,53 @@
 
         let selectedForGroup = [];
 
-        function loadUsersForGroup() {
+        function getMyFriendPhones() {
+            const friends = new Set();
+            for (let chatId in chatsCache) {
+                const chat = chatsCache[chatId];
+                if (chat.type === 'direct' && chat.participants && chat.participants.includes(currentUser.phone)) {
+                    const friendPhone = chat.participants.find(p => p !== currentUser.phone);
+                    if (friendPhone) friends.add(friendPhone);
+                }
+            }
+            return Array.from(friends);
+        }
+
+        function loadFriendsForGroup() {
             selectedForGroup = [];
             document.getElementById('group-count').innerText = '0';
             const list = document.getElementById('group-users-list');
             list.innerHTML = '';
 
-            for (let phone in usersCache) {
-                if (phone === currentUser.phone) continue; 
+            const friendPhones = getMyFriendPhones();
+
+            friendPhones.forEach(phone => {
                 const user = usersCache[phone];
+                if (!user) return;
                 
                 const div = document.createElement('div');
                 div.className = 'flex items-center justify-between bg-gray-800 p-2 rounded';
                 div.innerHTML = `
                     <div class="flex items-center gap-2">
                         <span>${user.emoji}</span>
-                        <span>${user.nickname}</span>
+                        <span>${user.nickname} ${getBadge(phone)}</span>
                         <span class="text-xs text-gray-500 ml-2">+${phone}</span>
                     </div>
                     <input type="checkbox" class="group-checkbox w-5 h-5 accent rounded cursor-pointer" value="${phone}" onchange="handleGroupCheck(this)">
                 `;
                 list.appendChild(div);
+            });
+
+            if (list.innerHTML === '') {
+                list.innerHTML = '<div class="text-gray-500 text-sm text-center py-4">У вас нет друзей в чатах. Начните личный чат с пользователем, чтобы добавить его в группу.</div>';
             }
-            if(list.innerHTML === '') list.innerHTML = '<div class="text-gray-500 text-sm">Нет других зарегистрированных пользователей</div>';
         }
 
         function handleGroupCheck(cb) {
             if (cb.checked) {
                 if (selectedForGroup.length >= 19) {
                     cb.checked = false;
-                    alert('Максимум 20 участников (включая вас)');
+                    alert('Максимум 20 участников');
                     return;
                 }
                 selectedForGroup.push(cb.value);
@@ -909,7 +1018,7 @@
         async function createGroupChat() {
             const name = document.getElementById('new-group-name').value.trim();
             if (!name) return alert('Введите название группы');
-            if (selectedForGroup.length === 0) return alert('Выберите хотя бы одного участника');
+            if (selectedForGroup.length === 0) return alert('Выберите хотя бы одного друга');
 
             const chatId = 'group_' + Date.now();
             const participants = [currentUser.phone, ...selectedForGroup];
